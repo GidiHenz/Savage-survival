@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Survival Forest Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: #222;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+    }
+
+    #gameCanvas {
+      display: block;
+      background: url('https://i.ibb.co/XkM5z3f/forest-bg.jpg') no-repeat center center;
+      background-size: cover;
+    }
+
+    /* HUD */
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      color: white;
+      font-size: 18px;
+    }
+
+    .bar {
+      height: 20px;
+      background: red;
+      margin-bottom: 5px;
+      border: 2px solid white;
+      width: 200px;
+    }
+    .bar.stamina { background: green; }
+
+    /* Controls */
+    #controls {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+    }
+    .btn {
+      width: 50px;
+      height: 50px;
+      background: rgba(255,255,255,0.3);
+      border-radius: 50%;
+      margin: 5px;
+      display: inline-block;
+      text-align: center;
+      line-height: 50px;
+      font-weight: bold;
+      color: white;
+      user-select: none;
+    }
+
+    #shootBtn {
+      position: absolute;
+      bottom: 40px;
+      right: 40px;
+      width: 70px;
+      height: 70px;
+      background: rgba(255,0,0,0.5);
+      border-radius: 50%;
+      text-align: center;
+      line-height: 70px;
+      font-weight: bold;
+      color: white;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="gameCanvas" width="800" height="500"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <div style="color:white;">HP</div>
+  <div id="hpBar" class="bar"></div>
+  <div style="color:white;">ST</div>
+  <div id="stBar" class="bar stamina"></div>
+</div>
+
+<!-- Movement Controls -->
+<div id="controls">
+  <div class="btn" id="leftBtn">←</div>
+  <div class="btn" id="upBtn">↑</div>
+  <div class="btn" id="downBtn">↓</div>
+  <div class="btn" id="rightBtn">→</div>
+</div>
+
+<!-- Shoot Button -->
+<div id="shootBtn">Shoot</div>
+
+<script>
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  let player = { x: 400, y: 250, size: 30, hp: 100, st: 100 };
+  let bullets = [];
+  let enemies = [];
+  let keys = {};
+
+  function spawnEnemy() {
+    let enemy = {
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      size: 30,
+      alive: true
+    };
+    enemies.push(enemy);
+  }
+
+  // spawn some enemies
+  for (let i = 0; i < 5; i++) spawnEnemy();
+
+  function drawPlayer() {
+    ctx.fillStyle = "blue";
+    ctx.fillRect(player.x, player.y, player.size, player.size);
+  }
+
+  function drawEnemies() {
+    ctx.fillStyle = "orange";
+    enemies.forEach(e => {
+      if (e.alive) ctx.fillRect(e.x, e.y, e.size, e.size);
+    });
+  }
+
+  function drawBullets() {
+    ctx.fillStyle = "yellow";
+    bullets.forEach(b => {
+      ctx.fillRect(b.x, b.y, 5, 5);
+    });
+  }
+
+  function updateBullets() {
+    bullets.forEach(b => {
+      b.x += b.vx;
+      b.y += b.vy;
+
+      // bullet hits enemy
+      enemies.forEach(e => {
+        if (e.alive &&
+            b.x < e.x + e.size &&
+            b.x + 5 > e.x &&
+            b.y < e.y + e.size &&
+            b.y + 5 > e.y) {
+          e.alive = false;
+        }
+      });
+    });
+  }
+
+  function updateHUD() {
+    document.getElementById("hpBar").style.width = player.hp * 2 + "px";
+    document.getElementById("stBar").style.width = player.st * 2 + "px";
+  }
+
+  function gameLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawPlayer();
+    drawEnemies();
+    drawBullets();
+
+    updateBullets();
+    updateHUD();
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  function movePlayer(dx, dy) {
+    player.x += dx;
+    player.y += dy;
+  }
+
+  function shoot() {
+    let bullet = { x: player.x + player.size/2, y: player.y + player.size/2, vx: 5, vy: 0 };
+    bullets.push(bullet);
+  }
+
+  // Keyboard movement
+  window.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") movePlayer(-5, 0);
+    if (e.key === "ArrowRight") movePlayer(5, 0);
+    if (e.key === "ArrowUp") movePlayer(0, -5);
+    if (e.key === "ArrowDown") movePlayer(0, 5);
+    if (e.key === " ") shoot();
+  });
+
+  // Mobile controls
+  document.getElementById("leftBtn").addEventListener("touchstart", () => movePlayer(-5,0));
+  document.getElementById("rightBtn").addEventListener("touchstart", () => movePlayer(5,0));
+  document.getElementById("upBtn").addEventListener("touchstart", () => movePlayer(0,-5));
+  document.getElementById("downBtn").addEventListener("touchstart", () => movePlayer(0,5));
+  document.getElementById("shootBtn").addEventListener("touchstart", shoot);
+
+  gameLoop();
+</script>
+
+</body>
+</html>
